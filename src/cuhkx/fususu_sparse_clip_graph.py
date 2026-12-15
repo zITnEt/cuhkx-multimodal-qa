@@ -26,6 +26,12 @@ class FususuSparseClipGraphV5:
             raise ValueError("epsilon must be positive and finite")
 
     def fuse(self, visual, generic, imu, option_mask=None):
+        """Combine three length-four probability vectors in original A–D order.
+
+        True mask entries are available answers. The result contains a zero-based
+        prediction, normalized adjusted_probs and the corresponding adjusted_logits.
+        Masked options get zero probability even when a source assigns them mass.
+        """
         sources = [np.asarray(value, dtype=float) for value in (visual, generic, imu)]
         if any(value.shape != (4,) for value in sources):
             raise ValueError("each evidence source must contain four option probabilities")

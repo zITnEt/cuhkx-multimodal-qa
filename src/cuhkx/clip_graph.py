@@ -184,5 +184,5 @@ class ImprovedClipGraphReranker(_ClipIndex):
         return adjusted
 
 
-# Existing branch callers now use the improved graph; comparisons opt into legacy.
+# Short public alias for the one-pass scorer.
 ClipGraphReranker = ImprovedClipGraphReranker

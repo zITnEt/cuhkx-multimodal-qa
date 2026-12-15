@@ -4,17 +4,32 @@
 [![Python](https://img.shields.io/badge/Python-3.11%20%7C%203.12-306998)](pyproject.toml)
 [![License](https://img.shields.io/badge/License-Apache%202.0-23775c)](LICENSE)
 
-**78.529% private accuracy · 79.824% public accuracy** on the [CUHK-X Large Model Track](https://www.kaggle.com/competitions/cuhk-x-competition-large-model-track). These are my best recorded submission scores across 682 test questions. [Verification and limitations](docs/results.md)
+I built a PyTorch model that answers questions about human activity using video, skeleton tracking and wearable sensors. It scored **78.529% private accuracy** on the [CUHK-X Large Model Track](https://www.kaggle.com/competitions/cuhk-x-competition-large-model-track).
 
-A video shows someone opening a door and sitting down. One model answer says *open door*. Another says *open door and sit down*. Both can be right. But if the first question asks for **every** action, the model has missed one.
+The hardest questions require **every correct action**. In the example below, one prediction misses *sit down* even though the model recognizes it in a related question. The clip graph scores the answers together and recovers the missing action.
 
-I built a PyTorch decoder that combines video, skeleton and wearable features, then uses related questions about the same recording to resolve disagreements. This repository contains the core model and inference code, a CPU demo, and tests using synthetic data.
+![Synthetic example showing the graph comparing 240 combinations of three answers and adding sit down to open door.](docs/clip-graph.svg)
 
-## Try it locally
+[Run the demo](#quickstart) · [Explore the architecture](docs/model.md) · [Use the Python API](docs/usage.md) · [Review the results](docs/results.md)
 
-With Python 3.11 or 3.12 in a fresh environment, run these commands from the repository root.
+## Results
+
+The original five-fold model produced two submissions that tied for my highest private score. The test set contained 682 questions. Kaggle scored the public and private subsets separately.
+
+| Inference method | Private accuracy | Public accuracy |
+| --- | ---: | ---: |
+| Canonical clip graph | 78.529% | 78.947% |
+| Canonical graph with emotion fusion | 78.529% | **79.824%** |
+
+**What the comparison showed.** Adding an emotion classifier based on wearable motion changed 46 answers. Public accuracy rose by 0.877 percentage points, while private accuracy stayed flat. The private result gives no evidence that the extra classifier improved overall accuracy on that split. [Submission audit and validation results →](docs/results.md)
+
+## Quickstart
+
+Use Python 3.11 or 3.12 in an isolated environment. The demo runs on CPU with NumPy and pandas. It uses synthetic scores, so you can inspect the graph without downloading any models or recordings.
 
 ```bash
+git clone https://github.com/zITnEt/cuhkx-multimodal-qa.git
+cd cuhkx-multimodal-qa
 python -m pip install -e .
 cuhkx-demo
 ```
@@ -26,40 +41,19 @@ Which actions occurred? (240 joint assignments)
 Emotion: visual A -> fused B (probability 0.5514)
 ```
 
-[Change the example scores](src/cuhkx/demo.py) to explore how the predictions move. The demo uses synthetic evidence and the explicit consistency rules. It needs no model download, API key or GPU.
+The [demo](src/cuhkx/demo.py) uses explicit consistency rules. The competition system also learned how to score relationships between answers. The [Python walkthrough](docs/usage.md) shows how to supply your own scores and interpret each prediction.
 
-## How the model works
+## Engineering decisions
 
-```mermaid
-flowchart LR
-    V["4 camera streams<br/>2 visual encoders"] --> D["Query-conditioned<br/>cross-attention"]
-    S["Skeleton + IMU"] --> D
-    Q["Question and<br/>answer text"] --> D
-    D --> H["Answer scores"]
-    H --> A["Action graph<br/>across questions"]
-    H --> T["Temporal order<br/>24 permutations"]
-    H --> E["Emotion fusion"]
-    I["Spectral IMU features"] --> E
-```
-
-| Engineering problem | Approach | Implementation |
+| Challenge | Approach | Code |
 | --- | --- | --- |
-| Sensors have different timelines | Attend to ten streams at their native resolutions, then learn how to combine them | [Hierarchical decoder](src/cuhkx/hierarchical_head.py) |
-| A multi-answer question gets zero credit for a partially correct set | Score all 15 nonempty sets using both individual actions and complete descriptions | [Set scoring](src/cuhkx/stage2_head.py) · [Gradient test](tests/test_neural.py) |
-| The same question can appear with shuffled options | Normalize action order, merge equivalent evidence and map the answer back to the original letters | [Canonical graph](src/cuhkx/canonical_relational_clip_graph.py) |
-| A greedy temporal decoder can omit an action | Sum alignment probabilities for each of the 24 valid orders using CTC | [Sequence decoder](src/cuhkx/sequence_ctc.py) |
-| Visual emotion cues are ambiguous | Combine two window-based estimates with spectral features from five wearable devices | [Signal processing](src/cuhkx/imu.py) · [Fusion](src/cuhkx/fususu_sparse_clip_graph.py) |
+| Video and sensors run at different rates | Each answer query attends to ten feature streams on their native timelines. A learned gate combines the evidence. | [Cross-attention](src/cuhkx/hierarchical_head.py) |
+| Partial answers receive zero credit | Two scoring routes rank all 15 nonempty subsets of four options. One predicts membership and count, the other reads full set descriptions. | [Set decoder](src/cuhkx/stage2_head.py) |
+| Duplicate questions can amplify evidence | Sort options, merge matching questions and scores, then restore the original option order. | [Canonical graph](src/cuhkx/canonical_relational_clip_graph.py) |
+| Greedy decoding can omit an action | Sum temporal alignment probabilities for each of the 24 valid orders. | [CTC decoder](src/cuhkx/sequence_ctc.py) |
+| Visual emotion cues can be ambiguous | Combine two video estimates with a motion classifier trained on five wearable devices. | [IMU features](src/cuhkx/imu.py) · [Fusion](src/cuhkx/fususu_sparse_clip_graph.py) |
 
-## What changed on the leaderboard?
-
-| Pipeline | Public | Private |
-| --- | ---: | ---: |
-| Canonical action graph | 78.947% | 78.529% |
-| Same model with v5 emotion fusion | **79.824%** | **78.529%** |
-
-The two files differ on **46 of 682 answers**. Adding motion evidence improved the public score by 0.877 percentage points. The private score stayed flat. I kept both results because the distinction matters when evaluating the extra complexity of a specialist model.
-
-## Run the model and tests
+## Train one batch and run the tests
 
 ```bash
 python -m pip install -e ".[model,imu,dev]"
@@ -67,10 +61,10 @@ python examples/train_step.py
 python -m pytest -q
 ```
 
-The [training example](examples/train_step.py) runs a forward pass, computes the exact-set loss and updates both scoring routes on the CPU. The tests cover permutation invariance, duplicate questions, missing options, gradient flow, CTC scores and wearable feature extraction.
+The [training example](examples/train_step.py) runs one optimizer step on synthetic embeddings. The [tests](tests) check both gradient paths, candidate ordering, missing sensors, duplicate questions and temporal alignment. [Development setup and checks](CONTRIBUTING.md)
 
-**Reproduction scope.** This is a component release. The historical Kaggle scores come from the original five-fold experiment. The licensed recordings, cached embeddings, trained weights and private test predictions are excluded. [Model details](docs/model.md) · [Submission hashes and evaluation protocol](docs/results.md)
+**Reproduction scope.** This release includes the decoder, graph inference, sensor features and runnable examples. Reproducing the historical Kaggle scores requires the original recordings, cached embeddings, fold assignments and trained weights. Those files and the test predictions are excluded.
 
-## Credits
+## Credits and license
 
 The spectral emotion specialist draws on Fususu’s *LB 0.77777 Exact Submission Research Handoff* notebook. The model computes its own predictions. The original experiment used frozen InternVideo2 and V-JEPA 2 visual features and LIMU-BERT wearable features. [Apache 2.0](LICENSE) covers the original source code. Competition data and third-party models retain their own terms.

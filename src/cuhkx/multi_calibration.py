@@ -29,9 +29,8 @@ def fit_multi_temperatures(
     """Minimize exact-set NLL with two bounded positive temperatures.
 
     Inputs must come from subjects excluded from both weight fitting and model
-    selection. This numerical routine cannot establish that provenance itself;
-    train_heads reserves whole subjects before fitting and calls this only once
-    after selecting the uncalibrated checkpoint. Never fit on outer validation.
+    selection. The caller is responsible for reserving calibration subjects
+    before training and keeping the outer validation fold separate.
     """
     from .stage2_head import _multi_set_log_probabilities
 

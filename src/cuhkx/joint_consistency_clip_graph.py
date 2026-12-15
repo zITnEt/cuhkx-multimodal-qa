@@ -1,4 +1,4 @@
-"""Exact same-clip action inference, kept separate from the preserved graph.
+"""Exact inference over related action questions from one recording.
 
 Uses only question semantics and supplied model scores. No fit method, answer
 memory, source/subject routing, action-frequency prior, or temporal-order prior.
@@ -38,10 +38,9 @@ def _logsumexp(scores):
 class JointConsistencyClipGraphReranker:
     """Joint marginal inference over Single, Multi, and Combination candidates.
 
-    Existing evidence API: four parent_logits, fifteen parent_set_scores in
-    MULTI_COMBINATIONS order, and 24 parent_perm_scores for Sequence. Run after
-    normal preprocessing and recording-level V-JEPA propagation. Final Multi
-    set scores supply the entire unary, including its learned cardinality.
+    Each evidence entry supplies four parent_logits, fifteen parent_set_scores
+    in MULTI_COMBINATIONS order, or 24 parent_perm_scores for Sequence. Multi
+    scores already include the model's estimate of the answer count.
 
     Question IDs index df. Default grouping uses exact paths. clip_ids may map
     IDs to verified recording IDs; scope_ids may additionally separate people or
@@ -50,7 +49,7 @@ class JointConsistencyClipGraphReranker:
     this input grammar with four lists of canonical actions per question.
 
     Sequence semantics: the four listed actions occur and the question asks for
-    their order. The same premise is used by the preserved project graph.
+    their order.
     sequence_occurrence may explicitly map Sequence IDs to booleans if another
     task does not guarantee occurrence. Sequence order itself is unchanged.
 
@@ -141,6 +140,12 @@ class JointConsistencyClipGraphReranker:
         return "parent_logits", 4
 
     def rerank(self):
+        """Return a result per question ID, preserving the caller's evidence.
+
+        Each prediction indexes the candidates for its question category.
+        When joint_applied is true, joint_assignments counts the enumerated
+        combinations. Otherwise joint_fallback explains the one-pass result.
+        """
         output = self.baseline.rerank()
         for q, result in output.items():
             result.update(

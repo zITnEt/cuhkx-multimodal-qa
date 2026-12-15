@@ -1,17 +1,21 @@
 # Evaluation and provenance
 
+[Overview](../README.md) · [Architecture](model.md) · [Python API](usage.md)
+
+**Best recorded private accuracy was 78.529%.** Two distinct prediction files reached that score. The version with the emotion specialist also had the highest public accuracy, 79.824%. The private tie limits what the public improvement tells us about generalization.
+
 The [competition](https://www.kaggle.com/competitions/cuhk-x-competition-large-model-track) scores one exact answer per question. Multi-answer predictions must match the entire set. Sequence predictions must match the entire order.
 
 ## Kaggle submission audit
 
-The account history contains 51 entries, including 49 completed submissions. Four uploads tied for the highest private score. Comparing the CSV contents identified two distinct prediction vectors. Both came from the same five-fold model family.
+The account history contained 51 entries at the time of the audit, including 49 completed submissions. Four uploads tied for the highest private score. Comparing the CSV contents identified two distinct prediction vectors among those four uploads. Both came from the same five-fold model family.
 
 | Variant | Kaggle submission IDs | Public | Private |
 | --- | --- | ---: | ---: |
 | Canonical graph | 56417065, 56426852 | 0.78947 | 0.78529 |
 | v5 emotion fusion | 56259668, 56417085 | 0.79824 | 0.78529 |
 
-The v5 variant also achieved the highest public score in the account history. These are submission scores. No final competition rank is claimed.
+The two variants had the same 682 question IDs in the same order. They differed on 46 answers. Public accuracy increased by 0.877 percentage points. An unchanged private score does not tell us whether the two models made the same mistakes. The scores describe individual submissions and do not establish a final competition rank.
 
 ### Source identity
 
@@ -32,6 +36,14 @@ v5         8e1c62a26837cd037725667227dcfb15be067502134a84cdc1ac061a68a60a63
 ```
 
 The hashes identify files, not their scores. Kaggle account records provide the scores. The uploaded predictions remain private.
+
+### What can be verified here?
+
+| Claim | Evidence | Scope |
+| --- | --- | --- |
+| The public code runs on CPU | [CI workflow](../.github/workflows/tests.yml) and [training example](../examples/train_step.py) | Synthetic data, with randomly initialized neural weights |
+| The graph can recover an omitted action | [Worked example](usage.md#combine-answers-for-a-single-clip) and [tests](../tests/test_joint_consistency_clip_graph.py) | A controlled example of the explicit scoring rule |
+| The historical submissions reached the reported scores | Kaggle account records, submission IDs and matching file hashes above | Requires access to the original submissions for independent verification |
 
 ## Development results
 

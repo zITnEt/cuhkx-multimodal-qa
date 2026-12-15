@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="336" viewBox="0 0 1080 336" role="img" aria-labelledby="title desc">
+  <title id="title">How related questions recover a missing action</title>
+  <desc id="desc">Three answers about one clip enter a graph with 240 possible assignments. The multi-answer prediction changes from open door to open door and sit down.</desc>
+  <rect width="1080" height="336" rx="18" fill="#101b30"/>
+  <g font-family="Arial, Helvetica, sans-serif" fill="#f4f7ff">
+    <g font-weight="bold" font-size="15" letter-spacing="1.6" fill="#a9bfde">
+      <text x="34" y="40">01   ONE CLIP</text>
+      <text x="422" y="40">02   JOINT SCORING</text>
+      <text x="742" y="40">03   FINAL ANSWER</text>
+    </g>
+    <g fill="#1b2b45" stroke="#354d6c">
+      <rect x="32" y="64" width="310" height="68" rx="9"/>
+      <rect x="32" y="150" width="310" height="68" rx="9" stroke="#a6b5ff"/>
+      <rect x="32" y="236" width="310" height="68" rx="9"/>
+    </g>
+    <g font-size="16" fill="#b6c9e4">
+      <text x="50" y="89">Single action</text>
+      <text x="50" y="175" fill="#c1cbff">All actions</text>
+      <text x="50" y="261">Action pair</text>
+    </g>
+    <g font-size="21" font-weight="bold">
+      <text x="50" y="115">Open door</text>
+      <text x="50" y="201">Open door</text>
+      <text x="50" y="287">Open door + sit down</text>
+    </g>
+    <g fill="none" stroke="#7698c1" stroke-width="2.5">
+      <path d="M342 98H361Q376 98 376 113V145Q376 160 391 160H421"/>
+      <path d="M342 270H361Q376 270 376 255V223Q376 208 391 208H421"/>
+      <path d="M342 184H421" stroke="#a6b5ff"/>
+      <path d="M656 184H726m-10-9 10 9-10 9" stroke="#66e0ca"/>
+    </g>
+    <rect x="421" y="79" width="235" height="210" rx="14" fill="#202f4f" stroke="#526e99"/>
+    <g text-anchor="middle">
+      <text x="539" y="121" font-size="20" fill="#bdcaff">4 × 15 × 4</text>
+      <text x="539" y="186" font-size="64" font-weight="bold">240</text>
+      <text x="539" y="215" font-size="19">answer combinations</text>
+      <text x="539" y="240" font-size="19">across 3 questions</text>
+    </g>
+    <rect x="741" y="79" width="307" height="210" rx="14" fill="#103540" stroke="#389d97"/>
+    <text x="764" y="118" font-size="17" fill="#a0e5dc">Which actions occurred?</text>
+    <g font-weight="bold" font-size="30">
+      <text x="764" y="173">Open door</text>
+      <text x="764" y="213" fill="#71e8d0">+ sit down</text>
+    </g>
+    <text x="764" y="262" font-size="17" fill="#b0d7dc">Both actions are supported.</text>
+  </g>
+</svg>

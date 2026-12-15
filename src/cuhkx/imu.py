@@ -69,6 +69,11 @@ def _signal_features(values: np.ndarray, sample_hz: float = 10.0) -> list[float]
 
 
 def extract_imu_features(task: tuple[str, Path]) -> tuple[str, np.ndarray]:
+    """Return the recording key and 1,105 features from the unit's IMU directory.
+
+    Files are concatenated in name order. Samples must already be in time order
+    at 10 Hz. The final five values indicate which devices had any rows.
+    """
     key, unit = task
     frames = []
     for csv_path in sorted((unit / "IMU").glob("*.csv")):
@@ -138,6 +143,11 @@ def make_estimator(kind: str, seed: int):
 
 
 def option_probabilities(model, features: np.ndarray, rows: pd.DataFrame) -> np.ndarray:
+    """Align semantic class probabilities with each question's A–D text columns.
+
+    Rows and features must use the same recording order. Unseen labels receive
+    a small positive floor before normalization across the four candidates.
+    """
     semantic = model.predict_proba(features)
     class_lookup = {normalized(value): i for i, value in enumerate(model.classes_)}
     output = np.full((len(rows), 4), 1e-6, dtype=float)
