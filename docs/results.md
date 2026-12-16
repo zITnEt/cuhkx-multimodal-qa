@@ -2,7 +2,14 @@
 
 [Overview](../README.md) · [Architecture](model.md) · [Python API](usage.md)
 
-**Best recorded private accuracy was 78.529%.** Two distinct prediction files reached that score. The version with the emotion specialist also had the highest public accuracy, 79.824%. The private tie limits what the public improvement tells us about generalization.
+**35th of 213 teams · 78.53% exact-match accuracy** on the [final Kaggle leaderboard](https://www.kaggle.com/competitions/cuhk-x-competition-large-model-track/leaderboard).
+
+| Leaderboard | Rank | Kaggle score | Exact-match accuracy |
+| --- | ---: | ---: | ---: |
+| Private (final) | 35 / 213 | 0.78529 | 78.529% |
+| Public | 40 / 213 | 0.79824 | 79.824% |
+
+Kaggle determines the final placement from the private split. On December 16, 2026, I checked the final standings through the Kaggle API and the public standings in the leaderboard export. Both list 213 teams. The README rounds the private accuracy to two decimal places.
 
 The [competition](https://www.kaggle.com/competitions/cuhk-x-competition-large-model-track) scores one exact answer per question. Multi-answer predictions must match the entire set. Sequence predictions must match the entire order.
 
@@ -15,7 +22,7 @@ The account history contained 51 entries at the time of the audit, including 49 
 | Canonical graph | 56417065, 56426852 | 0.78947 | 0.78529 |
 | v5 emotion fusion | 56259668, 56417085 | 0.79824 | 0.78529 |
 
-The two variants had the same 682 question IDs in the same order. They differed on 46 answers. Public accuracy increased by 0.877 percentage points. An unchanged private score does not tell us whether the two models made the same mistakes. The scores describe individual submissions and do not establish a final competition rank.
+The two variants had the same 682 question IDs in the same order. They differed on 46 answers. Public accuracy increased by 0.877 percentage points. An unchanged private score does not tell us whether the two models made the same mistakes. The ranks above come from the team standings. The submission IDs identify individual uploads.
 
 ### Source identity
 
@@ -43,6 +50,7 @@ The hashes identify files, not their scores. Kaggle account records provide the 
 | --- | --- | --- |
 | The public code runs on CPU | [CI workflow](../.github/workflows/tests.yml) and [training example](../examples/train_step.py) | Synthetic data, with randomly initialized neural weights |
 | The graph can recover an omitted action | [Worked example](usage.md#combine-answers-for-a-single-clip) and [tests](../tests/test_joint_consistency_clip_graph.py) | A controlled example of the explicit scoring rule |
+| The team placed 35th of 213 | [Kaggle leaderboard](https://www.kaggle.com/competitions/cuhk-x-competition-large-model-track/leaderboard) | Final private standings, separate from the public ranking |
 | The historical submissions reached the reported scores | Kaggle account records, submission IDs and matching file hashes above | Requires access to the original submissions for independent verification |
 
 ## Development results

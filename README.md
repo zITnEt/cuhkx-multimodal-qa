@@ -1,12 +1,19 @@
-# CUHK-X · Multimodal video question answering
+# CUHK-X Large Model Track · Multimodal Video QA
+
+**35th of 213 teams · 78.53% exact-match accuracy** on the [final Kaggle leaderboard](https://www.kaggle.com/competitions/cuhk-x-competition-large-model-track/leaderboard).
 
 [![Tests](https://github.com/zITnEt/cuhkx-multimodal-qa/actions/workflows/tests.yml/badge.svg)](https://github.com/zITnEt/cuhkx-multimodal-qa/actions/workflows/tests.yml)
 [![Python](https://img.shields.io/badge/Python-3.11%20%7C%203.12-306998)](pyproject.toml)
 [![License](https://img.shields.io/badge/License-Apache%202.0-23775c)](LICENSE)
 
-I built a PyTorch model that answers questions about human activity using video, skeleton tracking and wearable sensors. It scored **78.529% private accuracy** on the [CUHK-X Large Model Track](https://www.kaggle.com/competitions/cuhk-x-competition-large-model-track).
+I built a PyTorch model that combines video, skeleton tracking and wearable motion data to answer multiple-choice questions about which actions occurred and in what order.
 
-The hardest questions require **every correct action**. In the example below, one prediction misses *sit down* even though the model recognizes it in a related question. The clip graph scores the answers together and recovers the missing action.
+## Approach
+
+- **Multimodal attention.** Each answer query attends to ten feature streams from two video encoders (InternVideo2 and V-JEPA 2), skeleton tracking and inertial sensors.
+- **Exact answer sets.** The model scores all 15 nonempty subsets of four options. It combines predictions about individual actions and the number of correct answers with scores for complete answer sets.
+- **Temporal reasoning.** A connectionist temporal classification (CTC) decoder scores all 24 possible orders of four actions.
+- **Clip graph.** The graph scores related questions together. In the example below, the model initially misses *sit down* when asked for every action. Evidence from a second question recovers it.
 
 ![Synthetic example showing the graph comparing 240 combinations of three answers and adding sit down to open door.](docs/clip-graph.svg)
 
@@ -14,14 +21,14 @@ The hardest questions require **every correct action**. In the example below, on
 
 ## Results
 
-The original five-fold model produced two submissions that tied for my highest private score. The test set contained 682 questions. Kaggle scored the public and private subsets separately.
+I compared two inference methods using the same five-fold ensemble and 682 test questions. Kaggle evaluated the public and private splits separately.
 
 | Inference method | Private accuracy | Public accuracy |
 | --- | ---: | ---: |
 | Canonical clip graph | 78.529% | 78.947% |
 | Canonical graph with emotion fusion | 78.529% | **79.824%** |
 
-**What the comparison showed.** Adding an emotion classifier based on wearable motion changed 46 answers. Public accuracy rose by 0.877 percentage points, while private accuracy stayed flat. The private result gives no evidence that the extra classifier improved overall accuracy on that split. [Submission audit and validation results →](docs/results.md)
+The emotion classifier changed 46 answers. Public accuracy rose by 0.877 percentage points, while private accuracy stayed flat. [Submission audit and validation results →](docs/results.md)
 
 ## Quickstart
 
@@ -43,9 +50,9 @@ Emotion: visual A -> fused B (probability 0.5514)
 
 The [demo](src/cuhkx/demo.py) uses explicit consistency rules. The competition system also learned how to score relationships between answers. The [Python walkthrough](docs/usage.md) shows how to supply your own scores and interpret each prediction.
 
-## Engineering decisions
+## Implementation guide
 
-| Challenge | Approach | Code |
+| Challenge | Design choice | Code |
 | --- | --- | --- |
 | Video and sensors run at different rates | Each answer query attends to ten feature streams on their native timelines. A learned gate combines the evidence. | [Cross-attention](src/cuhkx/hierarchical_head.py) |
 | Partial answers receive zero credit | Two scoring routes rank all 15 nonempty subsets of four options. One predicts membership and count, the other reads full set descriptions. | [Set decoder](src/cuhkx/stage2_head.py) |
